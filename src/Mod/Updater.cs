@@ -87,8 +87,9 @@ namespace RDR2Coop.Mod
 
         void CheckLoop()
         {
-// Fork: no move onto the loader. The fork's releases carry the mod's two DLLs only, not the loader zip: a player
-            // on ScriptHookRDR2DotNet stays there, and a loader install comes from the original's release.
+#if NET48
+            if (MoveToLoader()) return;   // the next start is the loader's, with its own update check (the fork's release zip, signed with its key)
+#endif
             for (;;)
             {
                 Check();

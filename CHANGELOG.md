@@ -17,8 +17,10 @@ Release:
   (they would put the original mod back over the fork).
 - No log uploads: the log store is the original author's. Attach
   scripts\RDR2Coop.log to an issue on the fork instead.
-- The ScriptHookRDR2DotNet build no longer moves itself onto the loader (the
-  fork's releases have the two mod DLLs only, not the loader zip).
+- The release is standalone, like the original's: the loader with its own
+  .NET, the Windows installer (which sets up ScriptHookRDR2), the
+  ScriptHookRDR2DotNet build, the server, the Linux installer and the enRage
+  co-op patch. Only the mod, its settings and readmes differ from 0.9.0-beta.8.7.
 New features:
 - Friendly fire ([Gameplay] FriendlyFire=, off by default; co-op menu >
   Friendly fire). The host decides for the whole session and says so every 5 s
