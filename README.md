@@ -6,12 +6,13 @@
 >
 > - **What's different:** fixes for the upstream's open issues (fire bottles, saddles, the F10 menu, carrying,
 >   ragdolls, the FFFFF crash hunt...) and new syncing (aiming on horseback, wrecked wagons, cover, tackles,
->   loads on a partner's horse, fishing casts). The full list is under "Unreleased (fork)" in
+>   loads on a partner's horse, fishing casts). The full list is under "0.9.0-lyriiie.1" in
 >   [CHANGELOG.md](CHANGELOG.md). None of it has been tried in game yet.
-> - **Builds:** this fork has no releases of its own yet. Build it yourself (see Build below), or use the
->   upstream's downloads for the original mod.
-> - **Updates:** the mod's in-game update check looks at the upstream's releases and would replace a fork
->   build with the original one: set `UpdateCheck=No` in `scripts/RDR2Coop.ini` when you run this fork.
+> - **Downloads:** pre-releases on [this fork's Releases page](https://github.com/Elie-0066/rdr2-coop-Lyriiie/releases):
+>   the two mod DLLs, the settings and the relay server, to put over an install of the original 0.9.0-beta.8.7
+>   (the loader comes from there). Or build it yourself (see Build below).
+> - **Updates:** the in-game update check follows this fork's releases, signed with the fork's own key; it no
+>   longer offers the original's. The fork doesn't upload logs: attach `scripts\RDR2Coop.log` to an issue instead.
 > - **Bugs in this fork:** report them in [this fork's issues](https://github.com/Elie-0066/rdr2-coop-Lyriiie/issues),
 >   not on the upstream's Discord or tracker.
 > - **Playing together:** everyone in a session should run the same build; the fork's additions are ignored by

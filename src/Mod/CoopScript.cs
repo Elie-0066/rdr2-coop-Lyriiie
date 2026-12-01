@@ -281,8 +281,10 @@ namespace RDR2Coop.Mod
             _hostWorld.AtStart(_clock.ElapsedMilliseconds);
             _mirror = new MirrorWorld(_smoothingMs);
             _name = name;
-            _logs = new LogSender(iniPath, ini, name, BuildInfo.Version, _clock.ElapsedMilliseconds, () => _clock.ElapsedMilliseconds);
-            _missionRec = new MissionRecorder(_logs.On && !ini.Get("Testing", "RecordMissions", "Yes").Trim().Equals("No", StringComparison.OrdinalIgnoreCase),
+            // Fork: no log uploads. The log store is the original author's, for his builds; this fork's bugs go to its own
+            // GitHub issues, with scripts\RDR2Coop.log attached by hand. No question, no menu row, no mission recordings.
+            _logs = null;
+            _missionRec = new MissionRecorder(false && !ini.Get("Testing", "RecordMissions", "Yes").Trim().Equals("No", StringComparison.OrdinalIgnoreCase),
                                               ini.Get("Testing", "KeepRecordings", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase),
                                               ini.Get("Testing", "RecordAllScripts", "No").Trim().Equals("Yes", StringComparison.OrdinalIgnoreCase));
             _preferHost = preferHost;

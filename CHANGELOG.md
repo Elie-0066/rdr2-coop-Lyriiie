@@ -3,7 +3,7 @@
 Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
-## Unreleased (fork) - protocol 14
+## 0.9.0-lyriiie.1 (fork pre-release) - protocol 14
 Lyriiie fork (Elie-0066/rdr2-coop-Lyriiie) of BigCheeseThe3st/rdr2-coop, not
 made or supported by the original author. Everything below this entry is the
 upstream's history.
@@ -11,6 +11,14 @@ Protocol stays 14: the new pose bits, notice kinds, the Tackle action and the
 Wrecked vehicle flag are ignored by older games, and relay.py passes them on
 unchanged. Nothing here is tried in game yet; each fix logs what it did, with
 its issue number, in scripts\RDR2Coop.log.
+Release:
+- The in-game update check and one-press update follow this fork's releases,
+  signed with the fork's own key; the original's releases are no longer offered
+  (they would put the original mod back over the fork).
+- No log uploads: the log store is the original author's. Attach
+  scripts\RDR2Coop.log to an issue on the fork instead.
+- The ScriptHookRDR2DotNet build no longer moves itself onto the loader (the
+  fork's releases have the two mod DLLs only, not the loader zip).
 New features:
 - Friendly fire ([Gameplay] FriendlyFire=, off by default; co-op menu >
   Friendly fire). The host decides for the whole session and says so every 5 s

@@ -15,8 +15,9 @@ namespace RDR2Coop.Net
 {
     public static class UpdateCheck
     {
-        // The release key's public half: its modulus (the exponent is 65537).
-        public const string ReleaseKey = "uI2a0MjPbfTBMQ9EY8mP9YaalenpF0+jHeXY2wDu+QPnfUlixy5FXqE7/95/vYWeS5NjQQkY49q808ltv+gRuAP96NlqRvIYR0uNSzOXZLeU1nYkmwdX6TsUPMIJxHkP27znSqvrNd06TvjP9tAChcE4UfJGwbXYVW6cuphlOfTRUvFulfXDM7l9HV3nVJmVqVsJ+bX4tAYLvs4a8VbysQRf6YbYhjq0C2qvRudSnsSxjJZ2qT+7H2dIACwYJjX/GgOLgRHzXD/OkcMLqu3qIu9bhwdKPWU6owOXIVdtRR76DpXc/62YMG67Vqv7Z4uHM8dZDe7aPC+1k1QXXM1hW6CJ7ya1oG8aE7EFx3CtJYUjWByzGchnjB0mCzGmGjSPA2n0M66bKi5LTwg2VWisnzNvNeTVgAMsnYslBUuovbANBy5hmHAHtgtQKlQr4lLsVl7H7WYmlYSdduXcbzP/qDL7n5wu/Vn7FSIBDLsT5AEKv6hlLbYI5v1Rhdqpnznb";
+        // The release key's public half: its modulus (the exponent is 65537). The fork's own key (Elie-0066/rdr2-coop-Lyriiie): its
+        // private half never leaves the release machine, and the original's releases don't pass it.
+        public const string ReleaseKey = "t829hgTmAkzQ18hYWxKQfGvY8qP7+lGwHCUK82ypoWs9OtufbS9K1yLhvj8THp6GncFrHslMqIgxQ3eFOUNoiJuLDFc6nV6PNfTTy2lvNJPjR15CYAcIQp5ubb9gEZ0yJ1Ny2q5ZEfqDhzS/E2GhDMWFRyJpaPHCPtCCPLh1QZQj+y81zS1d/IHr/aGS7dj5IYlpCXCc3ZgzcxdqytXNdNyP0fJhr+iL2EyYidM+CygJJvXMxfk4+NnbmIWLKGh1nWmqvfOPTRn+eriU61iLRDfT6frDK7rAk/u42LbWuo5AlFRZKaerBXKV6gvRScVq7HAELrl1zUDhWXuvPIo/Kc96pM8SgTcETNXWwD3rMoSSRYe7vxf8sdkkEhAVN9arv3h3UfItn4UjqbdcZAJGavEU3lxdTXMaFebHM5xZpiNMZPx1NS63XHU/vuJ3UbpUVz+9MGYjuXP9JfiBvaRHm3jRzwI2bUuJEhg2AE4O3SxNNSt+Uafi0hNmeWG4EjAJ";
 
         // latest.txt, published with each release: the version, the protocol, a line of notes, and (from
         // 0.9.0) "api <version>": the RDR2Coop.Api the mod was built against; see Api below.

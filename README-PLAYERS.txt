@@ -4,8 +4,9 @@ RDR2 Co-op - play Red Dead Redemption 2's story with friends (unofficial mod)
 THIS IS AN UNOFFICIAL FORK (Lyriiie fork, by Elie-0066) of RDR2 Co-op by
 BigCheeseThe3st. It isn't made or supported by the original author: report
 this fork's bugs at https://github.com/Elie-0066/rdr2-coop-Lyriiie/issues,
-not on the original mod's Discord. Set UpdateCheck=No in RDR2Coop.ini: the
-in-game update installs the original mod over this one. Everyone you play
+not on the original mod's Discord. The in-game update follows this fork's
+releases (signed with the fork's own key), never the original's. This fork
+sends no logs: attach scripts\RDR2Coop.log to your issue. Everyone you play
 with should run the same build.
 
 You need:
@@ -114,11 +115,6 @@ IN GAME
   every 30 minutes while you play) and the menu offers "Update to x": it
   installs only releases signed by the mod (press Insert to load it).
   UpdateCheck=No in RDR2Coop.ini turns that off.
-  Co-op logs (optional): the mod asks once whether to send your co-op logs to
-  the developer, so bugs get found and fixed sooner. Nothing is sent unless
-  you say yes; addresses and folders are removed first. Stable versions send
-  every 30 minutes, betas every 10. F10 twice > Co-op logs (or SendLogs=No in
-  RDR2Coop.ini) switches it off.
   While you fish, play a mini-game (poker, blackjack, dominoes, five finger
   fillet), take a bath, sit in the barber's chair or watch a show, co-op leaves
   your game alone until you're done (no fades or moves, your own world around

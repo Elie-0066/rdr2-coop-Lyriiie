@@ -24,7 +24,7 @@ namespace RDR2Coop.Mod
 {
     sealed class Updater
     {
-        const string Releases = "https://github.com/BigCheeseThe3st/rdr2-coop/releases";
+        const string Releases = "https://github.com/Elie-0066/rdr2-coop-Lyriiie/releases";   // the fork's own releases, signed with its own key (UpdateCheck.ReleaseKey)
 #if NET48
         const string Asset = "RDR2Coop.dll";        // the SHDN build: the name every installed mod already downloads
 #else
@@ -87,9 +87,8 @@ namespace RDR2Coop.Mod
 
         void CheckLoop()
         {
-#if NET48
-            if (MoveToLoader()) return;   // the next start is the loader's, with its own update check
-#endif
+// Fork: no move onto the loader. The fork's releases carry the mod's two DLLs only, not the loader zip: a player
+            // on ScriptHookRDR2DotNet stays there, and a loader install comes from the original's release.
             for (;;)
             {
                 Check();
