@@ -391,6 +391,7 @@ namespace RDR2Coop.Mod
             if (MAP._DOES_ENTITY_HAVE_BLIP(v)) s.Flags |= VehicleFlags.Blipped;
             if (VEHICLE.IS_THIS_MODEL_A_BOAT(model)) s.Flags |= VehicleFlags.Boat;
             if (ENTITY.IS_ENTITY_DEAD(v) || !VEHICLE.IS_VEHICLE_DRIVEABLE(v, false, false)) s.Flags |= VehicleFlags.Destroyed;
+            if (ENTITY.IS_ENTITY_DEAD(v)) s.Flags |= VehicleFlags.Wrecked;
             return s;
         }
 
@@ -547,6 +548,24 @@ namespace RDR2Coop.Mod
             if (a.Kind == ActionKind.Lasso) { ApplyLasso(a, actor, true); return; }
             if (a.Kind == ActionKind.Unlasso) { ApplyLasso(a, actor, false); return; }
             if (a.Kind == ActionKind.Greet || a.Kind == ActionKind.Antagonize || a.Kind == ActionKind.Defuse) { ApplyTalk(a, actor); return; }
+            if (a.Kind == ActionKind.Tackle) { ApplyTackle(a, actor); return; }
+        }
+
+        // A guest ran into a copy of one of ours and knocked it over (#21): the real one goes down here too, unless it's
+        // a mission ally (as with the hogtie) or too far from the guest's stand-in for the tackle to be real.
+        void ApplyTackle(GuestAction a, Puppet actor)
+        {
+            if (actor == null || !actor.Exists) return;
+            int ped = _ids.HandleFor(a.EntityId);
+            if (!Peds.Exists(ped) || ENTITY.IS_ENTITY_DEAD(ped) || PED.IS_PED_RAGDOLL(ped) || PED.IS_PED_HOGTIED(ped)) return;
+            if (PED.IS_PED_IN_ANY_VEHICLE(ped, false) || PED.IS_PED_ON_MOUNT(ped) || Peds.Position(ped).DistanceTo(actor.Position) > 4f) return;
+            if (MissionProbe.StoryMission && !IsHostile(ped, Game.Player.Character.Handle, new[] { actor }) && !PED.IS_PED_FLEEING(ped))
+            {
+                CoopScript.Log($"mission: ignored a guest's tackle on non-hostile {ENTITY.GET_ENTITY_MODEL(ped):X8}");
+                return;
+            }
+            PED.SET_PED_TO_RAGDOLL(ped, 1500, 3000, 0, false, false, null);
+            CoopScript.Log($"tackle: a guest knocked over {ENTITY.GET_ENTITY_MODEL(ped):X8}: down here too (#21)");
         }
 
         // A guest threw their rope on a copy of one of our NPCs (v15): their stand-in lassoes

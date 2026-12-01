@@ -32,6 +32,7 @@ namespace RDR2Coop.Mod
         bool _hostOff;         // the host switched the party off: don't start it again until they switch it on
         readonly FollowPrompt _prompt = new FollowPrompt();
         bool _hidden;          // our screen is faded and we are frozen for the host's cutscene
+        bool _hostInMission;   // the host's last state said a story mission runs (bug #24's message, once per mission)
         int _lastCash = -1;
         readonly Random _rng = new Random();
 
@@ -161,6 +162,15 @@ namespace RDR2Coop.Mod
             if (Activities.Busy) { Show(); _prompt.Tick(false, now); return; }   // in a mini-game or activity: no fades or moves till it's over
 
             var host = hostState.Value;
+            // Bug #24: a running mission's objective markers live in the mission script's own variables and can't be
+            // shared (only the start markers can). Said once per mission, when the host's game says one started.
+            bool inMission = (host.Flags & StateFlags.InMission) != 0;
+            if (inMission && !_hostInMission && !Activities.Busy)
+            {
+                Say($"Co-op: {link.NameOf(_host)}'s mission started - its objective markers and GPS only show in their game: stay with them");
+                CoopScript.Log($"party {_partyId}: the host's mission started; told the player objective markers aren't shared (#24)");
+            }
+            _hostInMission = inMission;
             // A host who's down or dead isn't in a cutscene, whatever their screen shows: we stay free to revive them.
             bool hostHidden = (host.Flags & (StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0 && (host.Flags & (StateFlags.Downed | StateFlags.Dead)) == 0;
             var me = Game.Player.Character;

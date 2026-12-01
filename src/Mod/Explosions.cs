@@ -63,12 +63,24 @@ namespace RDR2Coop.Mod
             {
                 if (events[i] != ExplosionEvent || !SCRIPTS.GET_EVENT_DATA(AiEvents.Queue, i, data, 6)) continue;
                 int culprit = unchecked((int)data[0]);
-                if (culprit != me && !(ourArea && Peds.Exists(culprit) && !Peds.Ours.Contains(culprit))) continue;   // someone else's: the game that runs them deals with it
+                uint weapon = unchecked((uint)data[2]);
                 var at = new Vec3(*(float*)&data[3], *(float*)&data[4], *(float*)&data[5]);   // a float sits in the low half of its slot
+                // Bug #7: a fire bottle's event can name the bottle (or nobody) instead of the thrower. One that names no
+                // ped, made by the thrown weapon we hold, close to us, is ours.
+                bool ourThrow = culprit != me && !(Peds.Exists(culprit) && ENTITY.IS_ENTITY_A_PED(culprit)) && ThrownKind(weapon) >= 0
+                                && Peds.CurrentWeapon(me) == weapon && Vec3.Distance(CoopScript.ToNet(Peds.Position(me)), at) < 60f;
+                if (ourThrow) Note($"explosions: a {Blast.Name(ThrownKind(weapon))} the game didn't name us for (culprit {culprit:X}): counted as ours (#7)", now);
+                if (culprit != me && !ourThrow && !(ourArea && Peds.Exists(culprit) && !Peds.Ours.Contains(culprit))) continue;   // someone else's: the game that runs them deals with it
                 if (_ours.Count >= 8 || _ours.Concat(_sent).Any(s => now - s.Ms < 300 && Vec3.Distance(s.At, at) < 1.5f)) continue;   // the same blast again
-                _ours.Add(new Seen { At = at, Weapon = unchecked((uint)data[2]), Ms = now, Other = -1 });
+                _ours.Add(new Seen { At = at, Weapon = weapon, Ms = now, Other = -1 });
             }
         }
+
+        // The kind a thrown weapon makes, or -1 for anything else (guns, bows: their kind is read where it shows).
+        static int ThrownKind(uint weapon) =>
+            weapon == MISC.GET_HASH_KEY("WEAPON_THROWN_DYNAMITE") ? 25
+            : weapon == MISC.GET_HASH_KEY("WEAPON_THROWN_MOLOTOV") ? 2
+            : weapon == MISC.GET_HASH_KEY("WEAPON_THROWN_POISONBOTTLE") ? 35 : -1;
 
         // The kind is the one the game shows there (it can take a frame or two). If none ever showed,
         // thrown dynamite and fire bottles go by the weapon; another kind there (a wagon or barrel it
@@ -83,8 +95,10 @@ namespace RDR2Coop.Mod
                 if (other >= 0) s.Other = other;
                 if (s.Kind < 0 && now - s.Ms < 600) { _ours[i] = s; continue; }   // not showing yet: look again next frame
                 _ours.RemoveAt(i);
-                if (s.Kind < 0 && s.Other < 0)
-                    s.Kind = s.Weapon == MISC.GET_HASH_KEY("WEAPON_THROWN_DYNAMITE") ? 25 : s.Weapon == MISC.GET_HASH_KEY("WEAPON_THROWN_MOLOTOV") ? 2 : -1;
+                // A thrown weapon's blast goes by the weapon when none of our kinds showed. Bug #7: a fire bottle's
+                // flames show as another tag there too, which used to make it "not ours to pass on" (dynamite has none).
+                int thrown = ThrownKind(s.Weapon);
+                if (s.Kind < 0 && (s.Other < 0 || thrown == 2 || thrown == 35)) s.Kind = thrown;
                 if (s.Kind < 0) { Note($"explosions: ours (weapon {s.Weapon:X8}, tag {s.Other}) isn't a kind we pass on", now); continue; }
                 if (!_outGate.Allow(now)) continue;
                 _sent.Add(s);

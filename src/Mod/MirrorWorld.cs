@@ -42,6 +42,8 @@ namespace RDR2Coop.Mod
             public long TalkSentMs;                         // our last greeting or taunt to it went out then
         }
 
+        public static Tackles Tackling;   // set by CoopScript: knock-overs we cause on copies go to their owner (#21)
+
         sealed class MirrorVehicle
         {
             public int Veh;
@@ -53,6 +55,8 @@ namespace RDR2Coop.Mod
             public long LastSnapLogMs, LastSnapMs;
             public long FarSinceMs = -1;   // first moment of the current spell more than VehicleBlockedGap off
             public int Blip;
+            public bool Wrecked;           // the owner's game says it's destroyed: our copy blew up too (#18)
+            public bool SeenWhole;         // we had it whole before: its blast is new, not an old wreck coming into view
         }
 
         // How copy vehicles follow the owner's: "drive" (an AI driver chases
@@ -190,6 +194,13 @@ namespace RDR2Coop.Mod
                     continue;
                 }
                 if (ENTITY.IS_ENTITY_DEAD(kv.Value.Ped) || kv.Value.Guarded == true) continue;
+                // We ran into this copy and knocked it over (#21): the owner's real one goes down too. A copy the owner
+                // says is down already (any action) was ragdolled by us for that, so it doesn't count.
+                if (kv.Value.Action == EntityAction.None && Tackling != null && Tackling.Copy(kv.Value.Ped, now))
+                {
+                    link.SendAction(owner, ActionKind.Tackle, kv.Key);
+                    CoopScript.Log($"copy {kv.Key} ({kv.Value.Model:X8}) knocked over by us at a run: told {owner}'s game (#21)");
+                }
                 if (PED.IS_PED_INCAPACITATED(kv.Value.Ped))
                 {
                     // We knocked this copy out (fists, a choke-out): the owner's game knocks out the real NPC
@@ -445,6 +456,23 @@ namespace RDR2Coop.Mod
             return false;
         }
 
+        // Bug #18: a wagon blown up by gunfire (the Cornwall oil wagon) exploded in the owner's game only: the copy here
+        // drove on whole. The owner's word (VehicleFlags.Wrecked) now sets off a blast here, for the eyes and ears only
+        // (damage scale 0: the owner's game already decided who it hurt, and those hits arrive as usual), and leaves the
+        // copy as a wreck. A copy that comes into view already destroyed just stays a wreck, without a blast.
+        const int WagonBlast = 26;   // EXP_TAG for a dynamite bundle: a big fireball, like a wagon's
+        void Wreck(VehicleState v, MirrorVehicle mv, long now)
+        {
+            if (mv.Wrecked) return;
+            mv.Wrecked = true;
+            bool fresh = mv.SeenWhole && !ENTITY.IS_ENTITY_DEAD(mv.Veh) && ENTITY.IS_ENTITY_ON_SCREEN(mv.Veh);
+            var at = Peds.Position(mv.Veh);
+            if (fresh && Sync.Explosions && !MissionProbe.InMissionScene) FIRE.ADD_EXPLOSION(at, WagonBlast, 0f, true, false, 1f);
+            VEHICLE.SET_VEHICLE_ENGINE_HEALTH(mv.Veh, -4000f);
+            VEHICLE.SET_VEHICLE_BODY_HEALTH(mv.Veh, 0f);
+            CoopScript.Log($"vehicle {v.Id} ({v.Model:X8}) destroyed in the owner's game: our copy is a wreck{(fresh ? ", with a blast to see and hear" : "")} (#18)");
+        }
+
         void UpdateVehicle(VehicleState v, bool copyDrives, long now)
         {
             if (!_vehicles.TryGetValue(v.Id, out var mv) || mv.Model != v.Model || !Peds.Exists(mv.Veh))
@@ -474,6 +502,8 @@ namespace RDR2Coop.Mod
             }
             if (Cutscenes.Scripted.Contains(mv.Veh)) return;   // in the host's cutscene here
             Blips.Sync(ref mv.Blip, mv.Veh, (v.Flags & VehicleFlags.Blipped) != 0, "BLIP_STYLE_OBJECTIVE");
+            if ((v.Flags & VehicleFlags.Wrecked) != 0) { Wreck(v, mv, now); return; }   // a wreck stays where it lies
+            mv.SeenWhole = true;
 
             // We drive the copy ourselves: leave it to us (the owner's wagon won't follow yet).
             if (VEHICLE.GET_PED_IN_VEHICLE_SEAT(mv.Veh, -1) == PLAYER.PLAYER_PED_ID()) return;

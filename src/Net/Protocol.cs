@@ -43,6 +43,9 @@ namespace RDR2Coop.Net
         Ragdoll = 64,
         Diving = 128,      // a dive: into water, or the sprinting dive (0.9.0-beta.8.4; older versions ignore it)
         Evading = 256,     // diving out of the way of a horse, wagon or train
+        InCover = 512,     // behind cover (#44; older versions ignore it)
+        CoverLeft = 1024,  // with InCover: facing left along the cover
+        Casting = 2048,    // readying a cast with the fishing rod, towards AimAt (#20; sent instead of Aiming)
     }
 
     [Flags]
@@ -111,6 +114,7 @@ namespace RDR2Coop.Net
         Greet = 8,      // follower -> owner: I greeted my copy; Antagonize / Defuse the same (0.9.0-beta.8.7)
         Antagonize = 9,
         Defuse = 10,
+        Tackle = 11,    // follower -> owner: I knocked my copy over at a run: the owner's real one goes down too (#21)
     }
 
     // Clock: the host's time and weather (older versions ignore kinds they don't know).
@@ -129,7 +133,11 @@ namespace RDR2Coop.Net
         // Which companion each sent person is, for one of each where bubbles overlap (0.9.0-beta.9, src/Net/Doubles.cs).
         EntityKeys = 25,
         // A guest plays the story mission's companion through the host's game (0.9.0-beta.8.6, src/Mod/MissionCompanion.cs).
-        Companion = 26 }
+        Companion = 26,
+        // A carcass, body or pelt put on a partner's stand-in horse: theirs, for their real horse (#15, src/Mod/HorseLoads.cs).
+        HorseLoad = 27,
+        // A player ran into a partner's stand-in and knocked it over: that partner goes down in their own game (#21, src/Mod/Tackles.cs).
+        Tackle = 28 }
 
     public struct NoticeMsg
     {

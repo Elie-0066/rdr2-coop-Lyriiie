@@ -21,6 +21,7 @@ namespace RDR2Coop.Mod
 
         public static PickList Current { get; private set; }
         public static bool IsOpen => Current != null || _ask != null;
+        public string Name => _title;
 
         readonly string _title, _hint;
         readonly IList<(string label, Action act)> _rows;

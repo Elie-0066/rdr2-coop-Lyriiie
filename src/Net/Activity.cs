@@ -60,6 +60,8 @@ namespace RDR2Coop.Net
         {
             if (rod)
             {
+                // Readying a cast: Casting instead (#20), so the stand-in raises its rod where they aim it, never "fires" it.
+                if ((s.Pose & PoseFlags.Aiming) != 0) s.Pose |= PoseFlags.Casting;
                 s.Pose &= ~PoseFlags.Aiming;
                 _hidden += (byte)(s.Shots - _last);
             }

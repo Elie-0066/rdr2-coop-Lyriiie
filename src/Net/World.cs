@@ -146,6 +146,7 @@ namespace RDR2Coop.Net
         Train = 4,
         Draft = 8,        // pulled by horses (wagons, carts, stagecoaches)
         Blipped = 16,     // marked on the owner's map (mission wagons, targets)
+        Wrecked = 32,     // blown up (dead), not just undriveable: followers' copies blow up too (#18; older games ignore it)
     }
 
     public struct VehicleState

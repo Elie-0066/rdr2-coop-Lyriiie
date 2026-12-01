@@ -21,6 +21,8 @@ namespace RDR2Coop.Mod
     {
         public static bool On = true;
         public static bool Swapping { get; private set; }   // the restore is running: the screen is ours (black); others keep off
+        /// <summary>The host plays another character (John's epilogue save next to Arthur's story): we stay in our own story.</summary>
+        public static bool OtherCharacter { get; private set; }
 
         const int Flags = 1572864 + 3, Restart = 43889, MissionRunning = 1572887 + 12, Camp = 4324, Model = 79, Spawned = 21;
         // Story flow: the save keeps a copy at Global_40.f_40 (243 slots), the running scripts use Global_1879534.f_7301;
@@ -237,6 +239,7 @@ namespace RDR2Coop.Mod
                     CoopScript.Log($"host world: the host plays another character ({_asm.Model:X8}, we're {(uint)MissionProbe.GInt(Model):X8}): staying in our own world");
                     CoopScript.Say($"Co-op: {link.NameOf(from)} plays a different character, so you stay in your own story for now");
                     On = false;
+                    OtherCharacter = true;
                     if (InHostStory) BeginLeave("the host plays another character"); else { _g = G.Off; _pending = null; }
                     return;
                 }

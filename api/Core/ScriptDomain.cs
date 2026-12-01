@@ -126,7 +126,18 @@ namespace RDR2DN
 			catch (Exception ex)
 			{
 				Log.Message(Log.Level.Error, "Unable to load ", Path.GetFileName(apiPath), ": ", ex.ToString());
+				if (IsAppControlBlock(ex))
+					Log.Message(Log.Level.Error, "Windows Smart App Control (or another Application Control policy) blocked ", Path.GetFileName(apiPath),
+						": the co-op files aren't code-signed, so Windows refuses to load them while it's on. See \"Smart App Control\" in README-PLAYERS.txt (issue #26).");
 			}
+		}
+
+		// 0x800711C7 (ERROR_SYSTEM_INTEGRITY_POLICY): Windows' Application Control (Smart App Control, WDAC) refused the file.
+		static bool IsAppControlBlock(Exception ex)
+		{
+			for (var e = ex; e != null; e = e.InnerException)
+				if (e.HResult == unchecked((int)0x800711C7)) return true;
+			return false;
 		}
 
 		~ScriptDomain()

@@ -105,6 +105,39 @@ namespace RDR2Coop.Mod
 
         uint _whyLogged, _mismatchLogged;
 
+        // Bug #20: a fishing partner's stand-in only stood there holding the rod. While they ready a cast
+        // (PoseFlags.Casting) it raises the rod towards where they aim it, the game's own aim order with the rod in hand;
+        // short and renewed, so it lowers it when they stop. True while it does (no steering meanwhile: they stand still).
+        long _castUntil;
+        bool _castLogged;
+        public bool Casting(int ped, PlayerState s, long now)
+        {
+            if ((s.Pose & PoseFlags.Casting) == 0 || s.Velocity.Length > 0.5f) return false;
+            if (Vec3.Distance(CoopScript.ToNet(Peds.Position(ped)), s.Position) > 2f) return false;   // walked there first
+            if (now < _castUntil) return true;
+            if (Vec3.Distance(CoopScript.ToNet(Peds.Position(ped)), s.AimAt) < 1.5f) return false;
+            _castUntil = now + 400;
+            TASK.TASK_AIM_GUN_AT_COORD(ped, s.AimAt.X, s.AimAt.Y, s.AimAt.Z, 700, false, false);
+            if (!_castLogged) { _castLogged = true; CoopScript.Log($"a stand-in readies a cast with its rod ({Peds.CurrentWeapon(ped):X8}, #20)"); }
+            return true;
+        }
+
+        // Bug #17: aiming from the saddle showed no aim pose (the shots were there). The horse is steered on its own,
+        // so the rider is free to take an aim order; a short one, renewed while they aim, so it simply runs out when
+        // they stop (no clearing of tasks on a mounted ped). Not while our player sits behind them (ride double).
+        long _mountedUntil;
+        bool _mountedLogged;
+        public void Mounted(int rider, PlayerState s, long now)
+        {
+            if (!Visuals.Aiming || (s.Pose & PoseFlags.Aiming) == 0 || s.Weapon == 0 || now < _mountedUntil) return;
+            uint held = Peds.CurrentWeapon(rider);
+            if (held == 0 || !(WEAPON.IS_WEAPON_A_GUN(held) || WEAPON.IS_WEAPON_BOW(held))) return;
+            if (Vec3.Distance(CoopScript.ToNet(Peds.Position(rider)), s.AimAt) < 1.5f) return;   // a point on the horse itself
+            _mountedUntil = now + 400;
+            TASK.TASK_AIM_GUN_AT_COORD(rider, s.AimAt.X, s.AimAt.Y, s.AimAt.Z, 700, false, false);
+            if (!_mountedLogged) { _mountedLogged = true; CoopScript.Log($"a stand-in aims from the saddle with {held:X8} (#17)"); }
+        }
+
         bool Stop(ref long lastTaskMs)
         {
             if (_aiming) { _aiming = false; lastTaskMs = 0; }   // Steer then gives its own order at once, ending the aim

@@ -110,6 +110,8 @@ namespace RDR2Coop.Mod
         readonly GamePoker _gamePoker = new GamePoker();   // guests in card players' seats at the game's own poker
         readonly Waypoints _waypoints = new Waypoints();
         readonly Explosions _explosions = new Explosions();
+        readonly HorseLoads _horseLoads = new HorseLoads();
+        readonly Tackles _tackles = new Tackles();
         readonly LawSync _law = new LawSync();
         readonly DoorSync _doors = new DoorSync();
         long _lastMountCheck, _lastMountSent;
@@ -169,6 +171,7 @@ namespace RDR2Coop.Mod
                 server = "127.0.0.1";   // our own server (or whatever already runs on that port here)
             }
             _appearAs = string.IsNullOrWhiteSpace(appearAs) ? 0 : MISC.GET_HASH_KEY(appearAs.Trim());
+            if (_appearAs != 0) Log($"AppearAs={appearAs.Trim()}: partners see that model in its first outfit; your own clothes aren't sent (they belong to your own model, #25)");
             _teleportKey = ParseKey(ini.Get("Keys", "TeleportToPartner", "F9"), Keys.F9);
             _statusKey = ParseKey(ini.Get("Keys", "ShowStatus", "F10"), Keys.F10);
             _spawnWagonKey = ParseKey(ini.Get("Keys", "SpawnWagon", ""), Keys.None);   // testing aids: off unless set in the ini
@@ -199,6 +202,7 @@ namespace RDR2Coop.Mod
                                          () => _link != null && _link.IAmHost ? (_party.IsHosting ? "Mission party: on (switch off)" : "Mission party: off (switch on)") : null,
                                          () => _party.Toggle(_link), _browserKey != Keys.None ? _browserKey : _statusKey,
                                          () => _updater?.MenuLabel, () => _updater?.Begin());
+            MirrorWorld.Tackling = _tackles;
             _spectate.Key = _teleportKey; ServerBrowser.Extras.Add(new MenuExtra(() => _spectate.MenuLabel, () => _spectate.MenuAct(), help: () => "Watch a partner through their camera while you're down or dead."));
             ServerBrowser.Extras.Add(new MenuExtra(() => _emotes.MenuLabel(_link), () => _emotes.Open(), help: () => "Wave, tip your hat, point, clap and more. Your partners see it."));
             // Not while we're in the host's story as a guest: our own story comes back through this version's leave.
@@ -377,6 +381,8 @@ namespace RDR2Coop.Mod
                 if (n.Kind == NoticeKind.WorldShare) { _hostWorld.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Cutscene) { _cutscenes.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Ping) { _pings.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
+                if (n.Kind == NoticeKind.HorseLoad) { _horseLoads.OnNotice(from, n.Text); return; }
+                if (n.Kind == NoticeKind.Tackle) { _tackles.OnNotice(from, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Money) { _gifts.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Emote) { _emotes.OnNotice(from, n.Text, _link, _clock.ElapsedMilliseconds); return; }
                 if (n.Kind == NoticeKind.Contest) { _contests.OnNotice(from, n.Text, _link, id => _remotes.TryGetValue(id, out var cr) && cr.HasLast ? cr.Last.Position : (Vec3?)null, _clock.ElapsedMilliseconds); return; }
@@ -585,6 +591,10 @@ namespace RDR2Coop.Mod
         // does nothing at all): log the error, show it, and carry on instead.
         void OnTick(object sender, EventArgs e)
         {
+            // Bug #14 ("F10 menu sometimes doesn't open for the host"): the menus were drawn half way through the tick, so
+            // anything that threw before them every tick (logged once a minute) left them open but invisible, eating keys.
+            // They're drawn first now, on their own: a failure elsewhere can't hide them.
+            TickMenus();
             try { _logs?.Tick(_clock.ElapsedMilliseconds); TickBody(); }
             // The loader's abort (the mod closing) goes on to the loader, which stops the script: not an error (30 Oct).
             catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { TickFailed(ex); }
@@ -592,6 +602,33 @@ namespace RDR2Coop.Mod
 
         string _lastError = "";
         long _lastErrorMs;
+        Room _pickedRoom;          // picked in the co-op menu: joined from TickBody (it needs the connection)
+        string _pickedPassword;
+        string _lastMenuError = "";
+
+        void TickMenus()
+        {
+            if (_link == null) return;
+            try { if (PickList.IsOpen) PickList.Tick(); }
+            catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { MenuFailed("pick-list", ex); PickList.Close(); }
+            try
+            {
+                if (_browser.IsOpen)
+                {
+                    var room = _browser.Tick(_password, out string pw);
+                    if (room != null) { _pickedRoom = room; _pickedPassword = pw; }
+                }
+            }
+            catch (Exception ex) when (ex.GetType().Name != "ScriptAbortedException") { MenuFailed("co-op menu", ex); _browser.Toggle(); }
+        }
+
+        // A menu that throws is closed (it would stay open, unseen, and keep the keys) and says why once.
+        void MenuFailed(string what, Exception ex)
+        {
+            string key = what + ": " + ex.GetType().Name + ": " + ex.Message;
+            if (key != _lastMenuError) { _lastMenuError = key; Log($"{what} failed and was closed (#14): {ex}"); }
+            Say($"Co-op: the {what} hit an error and closed ({ex.GetType().Name}); details in scripts\\RDR2Coop.log");
+        }
 
         void TickFailed(Exception ex)
         {
@@ -646,12 +683,7 @@ namespace RDR2Coop.Mod
             }
 #endif
             if (_byNameNoteLeft > 0 && meNow != null && meNow.Exists() && now > 15000 && now - _byNameNoteMs > 6000 && (_byNameNoteLeft < 3 || ENTITY.GET_ENTITY_SPEED(meNow.Handle) > 0.5f)) { _byNameNoteMs = now; _byNameNoteLeft--; Say(_byNameNote); }   // the game hides the text while you stand idle after loading: from the first move
-            if (PickList.IsOpen) PickList.Tick();
-            if (_browser.IsOpen)
-            {
-                var room = _browser.Tick(_password, out string pw);
-                if (room != null) SwitchTo(room, pw);
-            }
+            if (_pickedRoom != null) { var room = _pickedRoom; _pickedRoom = null; SwitchTo(room, _pickedPassword); }
             _chat.Tick(_link, now);
             PokerWatch.Tick(now);
             _cutsceneTest.Tick(now);
@@ -786,12 +818,20 @@ namespace RDR2Coop.Mod
             {
                 _lastMountCheck = now;
                 int mount = me.IsOnMount && me.CurrentMount != null && RideDouble.With == 0 ? me.CurrentMount.Handle : 0;   // riding double: not our horse
+                // Bug #11: a saddle comes off while we stand next to the horse, so the horse we last rode counts too while
+                // we're close to it (partners see it waiting there, WaitingHorses).
+                if (mount == 0 && RideDouble.With == 0 && !me.IsOnMount)
+                {
+                    int last = PED._GET_LAST_MOUNT(me.Handle);
+                    if (Peds.Exists(last) && !ENTITY.IS_ENTITY_DEAD(last) && Peds.Position(last).DistanceTo(me.Position) < 10f) mount = last;
+                }
                 if (mount != 0)
                 {
                     var look = Looks.Capture(mount);
                     uint sig = look.Signature();
                     if (sig != _mountSig || now - _lastMountSent > 15000)
                     {
+                        if (sig != _mountSig && _mountSig != 0) Log($"our horse's look changed ({look.Tags.Count} pieces{(me.IsOnMount ? "" : ", standing by it")}): sent");
                         _mountSig = sig;
                         _lastMountSent = now;
                         _link.SendEntityLook(MountLookId, look);
@@ -826,7 +866,7 @@ namespace RDR2Coop.Mod
                 if (r.HasLook && r.Look.Model == r.Puppet.PedModel && r.Look.Signature() != r.AppliedLook && now - r.LookAppliedMs > 5000)   // rebuilding the clothes resets the pose: not more than once in 5 s
                 {
                     Trace($"puppet {kv.Key}: look");
-                    Looks.Apply(r.Puppet.Handle, r.Look);
+                    Looks.Apply(r.Puppet.Handle, r.Look);   // the puppet keeps the human-look path; RemoveExtra also drops a random hat it had
                     r.AppliedLook = r.Look.Signature();
                     r.LookAppliedMs = now;
                     Log($"{_link.NameOf(kv.Key)}'s look applied ({r.Look.Tags.Count} pieces)");
@@ -854,10 +894,10 @@ namespace RDR2Coop.Mod
                 if (horse != 0 && r.HasMountLook && r.MountLook.Model == r.Puppet.HorseModel
                     && (r.MountLook.Signature() != r.AppliedMountLook || horse != r.AppliedMountHorse))
                 {
-                    Looks.Apply(horse, r.MountLook);
+                    int removed = Looks.Apply(horse, r.MountLook);
                     r.AppliedMountLook = r.MountLook.Signature();
                     r.AppliedMountHorse = horse;
-                    Log($"{_link.NameOf(kv.Key)}'s horse look applied ({r.MountLook.Tags.Count} pieces)");
+                    Log($"{_link.NameOf(kv.Key)}'s horse look applied ({r.MountLook.Tags.Count} pieces, {removed} kinds taken off: saddle and tack they haven't, #11)");
                 }
                 // Our game runs the area and they drive one of our real vehicles:
                 // it follows the copy they steer in their game (a train by its speed alone).
@@ -920,6 +960,8 @@ namespace RDR2Coop.Mod
             }
             Trace("tick: explosions");
             _explosions.Tick(_link, me, owner, puppets, id => _remotes.TryGetValue(id, out var x) && x.HasLast ? x.Last : (PlayerState?)null, now);
+            _horseLoads.Tick(_link, puppets, now);   // what we put on a partner's horse goes to their game (#15)
+            _tackles.Partners(_link, me, puppets, id => _remotes.TryGetValue(id, out var tx) && tx.HasLast ? tx.Last : (PlayerState?)null, now);   // #21
 
             PlayerState? hostState = _remotes.TryGetValue(_link.HostId, out var hr) && hr.HasLast ? hr.Last : (PlayerState?)null;
             Trace("tick: party");
@@ -1100,6 +1142,21 @@ namespace RDR2Coop.Mod
             if (me == null || !me.Exists() || me.IsDead) return;
             if (_down.WouldFinish(hit.Damage)) { _down.GoDown($"hit by an NPC in {_link.NameOf(from)}'s game"); return; }
             PED.APPLY_DAMAGE_TO_PED(me.Handle, hit.Damage, 0, hit.Bone, 0);
+            Stagger(me, hit.Damage, nowMs);
+        }
+
+        // Bug #13: an NPC's hit from another game only took health: no stagger, no fall. A heavy one (a shotgun, a
+        // rifle up close) knocks us off our feet for a moment, as the game's own would; on a horse or in a vehicle,
+        // in a cutscene or at a table, never. Not more than once in 3 s, so a hail of bullets can't pin us down.
+        const int StaggerDamage = 40;
+        long _lastStaggerMs = -10000;
+        void Stagger(Ped me, int damage, long now)
+        {
+            if (damage < StaggerDamage || now - _lastStaggerMs < 3000) return;
+            if (me.IsOnMount || PED.IS_PED_IN_ANY_VEHICLE(me.Handle, false) || PED.IS_PED_RAGDOLL(me.Handle) || MissionProbe.InMissionScene || Activities.Busy) return;
+            _lastStaggerMs = now;
+            PED.SET_PED_TO_RAGDOLL(me.Handle, 400, 1200, 0, false, false, null);
+            Log($"a heavy hit ({damage}) from an NPC in another game: knocked off our feet for a moment (#13)");
         }
 
         PlayerState Capture(Ped me, long now)
@@ -1178,7 +1235,17 @@ namespace RDR2Coop.Mod
                 return;
             }
             if (_chat.OnKey(e.KeyCode, _link, _browser.IsOpen || PickList.IsOpen, _clock.ElapsedMilliseconds)) return;
-            if (PickList.IsOpen) { PickList.OnKey(e.KeyCode); return; }
+            if (PickList.IsOpen)
+            {
+                // #14: a list open (a question, a table move) takes every key, F10 too: say so instead of doing nothing.
+                if (e.KeyCode == _statusKey && PickList.Current != null)
+                {
+                    Log($"{_statusKey} while the pick-list '{PickList.Current.Name}' is open: it answers first (#14)");
+                    Say($"Co-op: answer or close '{PickList.Current.Name}' first (Esc closes it)");
+                }
+                PickList.OnKey(e.KeyCode);
+                return;
+            }
             if (_browser.IsOpen && (e.KeyCode == _browserKey || e.KeyCode == _statusKey)) { _browser.Toggle(); return; }
             if (_browserKey != Keys.None && e.KeyCode == _browserKey) { _browser.Toggle(); return; }
             if (_browser.OnKey(e.KeyCode)) return;

@@ -3,6 +3,52 @@
 Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
+## Unreleased (fork: the open upstream issues) - protocol 14
+Protocol stays 14: the new pose bits, notice kinds, the Tackle action and the
+Wrecked vehicle flag are ignored by older games, and relay.py passes them on
+unchanged. Nothing here is tried in game yet; each fix logs what it did, with
+its issue number, in scripts\RDR2Coop.log.
+- Mission party members are told once, when the host's mission starts, that its
+  objective markers and GPS show only in the host's game (#24).
+- AppearAs=: partners see that model in its first outfit in every game, not a
+  different random one each; the ini and the readme say clothes don't carry over
+  to another model (#25).
+- A saddle (or tack) taken off a horse comes off its copy too: the horse you just
+  left counts while you stand by it, and a copy loses the pieces the real horse
+  hasn't (#11).
+- The co-op menu and pick-lists are drawn first in each tick, so an error
+  elsewhere can't leave them open but unseen; one that fails closes and says why,
+  F10 behind an open pick-list says what to answer first, and each menu opening
+  is logged (#14).
+- Fire bottles reach partners: one the game names no thrower for, thrown with the
+  bottle in our hand, counts as ours, and a fire bottle's flames no longer make it
+  "not a kind we pass on" (#7).
+- A body on a partner's shoulder keeps the carry pose: no aim or emote orders on
+  the stand-in while it carries, and a load it drops is carried again before it's
+  pinned (#12).
+- An NPC's heavy hit from another game (40 or more) knocks you off your feet for a
+  moment, at most once in 3 s (#13).
+- A partner knocked over out of reach of their stand-in (a blast throws them
+  metres away) has it put where they are, then go limp (#16).
+- A guest playing another character than the host (John's epilogue save next to
+  Arthur's story) no longer asks the host over to the host's mission markers,
+  which came a second before the host's game crashed with FFFFF; both sides log
+  more around it (#43, needs the logs to confirm the cause).
+- Smart App Control blocking RDR2Coop.Api.dll is named as such in
+  RDR2Coop.Core.log, and the readme explains it (#26; the real fix is signing the
+  files).
+- Partners aim from the saddle: the rider gets a short aim order, renewed while
+  they aim (#17).
+- A wagon blown up in the owner's game blows up (for eyes and ears only) and stays
+  a wreck in the followers' games (#18).
+- A carcass, body or big pelt you put on a partner's horse goes to their game and
+  onto their real horse, theirs to sell (#15).
+- Partners in cover show in cover where they are (#44).
+- Running into a partner or a copied NPC and knocking them over knocks over the
+  real one in its own game (#21).
+- A fishing partner's stand-in raises its rod where they ready a cast (#20, the
+  catch itself isn't shown yet).
+
 ## 0.9.0-beta.8.7 (beta, 29 Nov 2026) - protocol 14
 - Real bullets for the people you share: a partner's stand-in and a copied NPC
   now fire actual (harmless-to-you) bullets — tracer, crack and impacts where

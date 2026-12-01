@@ -96,7 +96,11 @@ IN GAME
   at once. The host can switch the party off and on in the co-op menu.
   Guests see where the host's story missions start: yellow markers named
   "<host>'s mission". In a mission party, get to one first and the host can
-  press Y to join you there.
+  press Y to join you there. Once the host's mission runs, its objective
+  markers and GPS route show only in the host's game (each mission keeps them
+  to itself): stay with the host. The mod says so when the mission starts.
+  AppearAs= in RDR2Coop.ini: your partners see that model in its first outfit,
+  not your own clothes (clothes belong to one model).
   F10 twice opens the co-op menu: the mission party switch (host), host
   your own game again after joining someone else's, and the server browser.
   When a newer version is out, the mod says so (it checks at the start and
@@ -200,6 +204,13 @@ IF F10 DOES NOTHING
     reloads the mod) or quitting the game. Anything else: send us the three.
     On the ScriptHookRDR2DotNet version it's ScriptHookRDRDotNet.log in the
     game folder and scripts\RDR2Coop.log, as before.
+  - Smart App Control (Windows 11): if RDR2Coop.Core.log says "An Application
+    Control policy has blocked this file" (0x800711C7) for RDR2Coop.Api.dll,
+    Windows refuses the mod's files because they aren't code-signed, and
+    unblocking them in their properties doesn't help. While Smart App Control
+    is on, the mod can't run. Turning it off (Windows Security > App & browser
+    control > Smart App Control) lets it run, but Windows can't turn it back on
+    without resetting or reinstalling Windows: decide that for yourself.
 
 HELP
   Discord: https://discord.gg/NAYzjAaQDs (help, screen-share fixes, people to play with)

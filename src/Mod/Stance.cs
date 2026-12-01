@@ -32,6 +32,11 @@ namespace RDR2Coop.Mod
             if (PED.IS_PED_DIVING(ped)) f |= PoseFlags.Diving;
             int from = 0;
             if (PED.IS_PED_EVASIVE_DIVING(ped, &from)) f |= PoseFlags.Evading;
+            if (PED.IS_PED_IN_COVER(ped, false, false))
+            {
+                f |= PoseFlags.InCover;
+                if (PED.IS_PED_IN_COVER_FACING_LEFT(ped)) f |= PoseFlags.CoverLeft;
+            }
             LogDive(f);
             return _pose = f;
         }
@@ -105,6 +110,11 @@ namespace RDR2Coop.Mod
                     CoopScript.Log($"a stand-in's {_diveKind}: diving {PED.IS_PED_DIVING(ped)}, jumping {PED.IS_PED_JUMPING(ped)}, ragdoll {PED.IS_PED_RAGDOLL(ped)}");
             }
             if ((step & StanceStep.Climb) != 0) TASK.TASK_CLIMB(ped, true);   // climbs or vaults the nearest thing: what they climbed
+            if ((step & StanceStep.Snap) != 0)
+            {
+                ENTITY._SET_ENTITY_COORDS_AND_HEADING(ped, them, s.Heading, false, false, false);
+                CoopScript.Log("a stand-in knocked over out of reach (a blast?): put where they are, then limp (#16)");
+            }
             if ((step & StanceStep.Ragdoll) != 0) PED.SET_PED_TO_RAGDOLL(ped, 1000, StanceTracker.RagdollMs, 0, false, false, null);
             // Still below the wall they climbed, or up where they jumped or fell from: put it beside them.
             if ((step & StanceStep.CheckLevel) != 0 && StanceTracker.OffLevel(CoopScript.ToNet(Peds.Position(ped)), s.Position))

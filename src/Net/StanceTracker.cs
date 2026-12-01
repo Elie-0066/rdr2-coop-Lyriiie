@@ -19,6 +19,7 @@ namespace RDR2Coop.Net
         Hold = 16,        // a move plays: no walking orders
         Dive = 32,        // dive (into water, or the sprinting dive)
         Evade = 64,       // dive out of the way of what's coming at it
+        Snap = 128,       // put it where they are first (with Ragdoll: knocked over out of reach)
     }
 
     public sealed class StanceTracker
@@ -63,7 +64,9 @@ namespace RDR2Coop.Net
                 if (near && now >= _holdUntil) { step |= StanceStep.Climb; _holdUntil = now + ClimbMs; }
             }
 
-            // Limp once per knock-over or fall; out of reach it skips that one (it would collapse somewhere else).
+            // Limp once per knock-over or fall. A fall out of reach is skipped (it would collapse somewhere else); a
+            // knock-over out of reach is put where they are first (bug #16: a blast throws a player metres in an
+            // instant, further than the stand-in had followed, so it stayed standing).
             if ((pose & PoseFlags.Falling) == 0) _fallSince = -1;
             else if (_fallSince < 0) _fallSince = now;
             if ((pose & (PoseFlags.Ragdoll | PoseFlags.Falling)) == 0) _limp = false;
@@ -71,6 +74,7 @@ namespace RDR2Coop.Net
             {
                 _limp = true;
                 if (near) { step |= StanceStep.Ragdoll; _holdUntil = now + RagdollMs; }
+                else if ((pose & PoseFlags.Ragdoll) != 0) { step |= StanceStep.Snap | StanceStep.Ragdoll; _holdUntil = now + RagdollMs; }
             }
 
             if ((fell & Moves) != 0) _checkAt = now + SettleMs;

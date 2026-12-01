@@ -117,7 +117,7 @@ namespace RDR2Coop.Mod
         int _copy;            // our copy: a ped (body, carcass) or an object (pelt)
         bool _pelt;           // a pelt laid on the horse instead of a copy
         bool _asked, _held, _pinned, _stop, _requested;
-        int _made;
+        int _made, _asks;
         long _sinceMs, _nextMs;
         static readonly HashSet<string> Logged = new HashSet<string>();
 
@@ -228,12 +228,23 @@ namespace RDR2Coop.Mod
                 }
                 return;
             }
+            // Bug #12: dropped after the game had carried it (a new order on the stand-in can make it let go): asked
+            // again, up to three times, before pinning, which looks wrong (no carry pose on the stand-in).
+            if (_held && !_pinned && _asks < 3)
+            {
+                _held = false;
+                _asked = false;
+                ENTITY.SET_ENTITY_VISIBLE(_copy, false);
+                Note($"{_show:X8} dropped by a partner's stand-in: carried again");
+            }
             if (!_asked)
             {
                 _asked = true;
+                _asks++;
                 _sinceMs = now;
                 uint config = ENTITY._GET_OPTIMAL_CARRY_CONFIG(_copy, 0);
                 if (config != 0) { TASK.TASK_CARRIABLE(_copy, config, _carrier, 0, 0); return; }
+                Note($"{_show:X8}: the game has no carry config for it");
             }
             else if (!_held && !_pinned && now - _sinceMs < TakeMs) return;
             Pin();
@@ -266,6 +277,7 @@ namespace RDR2Coop.Mod
             Copies.Remove(_copy);
             _copy = 0;
             _asked = _held = _pinned = false;
+            _asks = 0;
         }
 
         // Everything this puppet's load put in our world (Puppet.Delete calls this too).

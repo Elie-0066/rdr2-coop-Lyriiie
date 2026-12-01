@@ -107,6 +107,7 @@ namespace RDR2Coop.Mod
             _rooms = actions;
             _message = "Searching for games...";
             _selected = FirstIn(_tab);
+            CoopScript.Log($"co-op menu: {actions.Count} rows, tab {Tabs[_tab]}, filter '{_filter}', row {_selected} (#14)");
             new Thread(() =>
             {
                 var rooms = new List<Room>();

@@ -48,6 +48,11 @@ namespace RDR2Coop.Mod
                 ped = Peds.Spawn(model, at, heading);
             }
             if (ped == 0) return null;
+            // Bug #25: a player using [Coop] AppearAs= sends no clothes (theirs are for their own model), so every partner
+            // used to roll a different random outfit for them. The model's first outfit is the same in every game; a
+            // player's own look, when it comes, goes on top of it (CoopScript).
+            PED._EQUIP_META_PED_OUTFIT_PRESET(ped, 0, false);
+            PED._UPDATE_PED_VARIATION(ped, false, true, true, true, false);
 
             ENTITY.SET_ENTITY_INVINCIBLE(ped, true);
             PED.SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(ped, 1);   // never: on or off a horse is their game's call (it threw riders off at speed)
@@ -101,6 +106,7 @@ namespace RDR2Coop.Mod
 
         long _lastRagdollMs;
         readonly Stance _stance = new Stance();   // their crouch, jumps, climbs and falls ([Visuals] Stance)
+        readonly CoverSync _cover = new CoverSync();   // behind cover when they are (#44)
         readonly Emotes.Act _act = new Emotes.Act();   // the scenario it plays for its player
 
         // Seated behind a rider (ride double): no orders, only the flash and bang of their shots.
@@ -148,9 +154,14 @@ namespace RDR2Coop.Mod
             if (_wasMounted) Dismount();
             // One order at a time on foot: their scenario (they stand still by it), else a move that has
             // started, else their aim, else plain following. Skipping stance and aim meanwhile is safe: both reset after a pause.
-            if (Visuals.Emotes && Emotes.Play(_ped, s, now, _act)) { _lastTaskMs = 0; return; }   // sitting, leaning...: not steered meanwhile
+            // Bug #12: a body over the shoulder is carried by the game's carry task on the stand-in; an emote or an aim
+            // order replaced the carry pose (arms out, the body hanging off). With a load on the shoulder it only walks.
+            bool shoulderLoad = Visuals.Carrying && Carry.Where(s) == Carry.Shoulder;
+            if (!shoulderLoad && _cover.Show(_ped, s, now)) { _lastTaskMs = 0; return; }   // behind cover where they are (#44): not steered meanwhile
+            if (!shoulderLoad && Visuals.Aiming && _aim.Casting(_ped, s, now)) { _lastTaskMs = 0; return; }   // readying a cast with the rod (#20)
+            if (!shoulderLoad && Visuals.Emotes && Emotes.Play(_ped, s, now, _act)) { _lastTaskMs = 0; return; }   // sitting, leaning...: not steered meanwhile
             if (_stance.Show(_ped, s, now)) { _lastTaskMs = now; _standing = false; }   // a move plays: Steer only snaps it if it falls far behind
-            else if (_aim.OnFoot(_ped, s, now, ref _lastTaskMs)) return;   // aiming: its order walks it (a move that started plays out first)
+            else if (!shoulderLoad && _aim.OnFoot(_ped, s, now, ref _lastTaskMs)) return;   // aiming: its order walks it (a move that started plays out first)
             _lastTaskMs = Peds.Steer(_ped, s.Position, s.Velocity, s.Heading, false, _lastTaskMs, ref _standing, now);
         }
 
@@ -197,6 +208,7 @@ namespace RDR2Coop.Mod
             if (carrying && CarrySteer == "none") return;
             if (carrying && CarrySteer == "rider") { _lastTaskMs = Peds.SteerRider(_ped, s.MountPosition, s.Velocity, s.MountHeading, _lastTaskMs, ref _horseStanding, now); return; }
             _lastTaskMs = Peds.Steer(_horse, s.MountPosition, s.Velocity, s.MountHeading, true, _lastTaskMs, ref _horseStanding, now);
+            if (!carrying) _aim.Mounted(_ped, s, now);   // their aim from the saddle (#17): the rider's own order, the horse is steered apart
         }
 
         void Dismount()

@@ -2797,8 +2797,13 @@ static class NetTests
 
         var g = new StanceTracker();
         g.Update(PoseFlags.None, false, 0);
-        Check(g.Update(PoseFlags.Ragdoll, false, 100) == StanceStep.None && g.Update(PoseFlags.Ragdoll, true, 200) == StanceStep.None,
-              "knocked over out of reach: no ragdoll, not even once back in reach");
+        Check(g.Update(PoseFlags.Ragdoll, false, 100) == (StanceStep.Snap | StanceStep.Ragdoll | StanceStep.Hold) && g.Update(PoseFlags.Ragdoll, true, 200) == StanceStep.Hold,
+              "knocked over out of reach (a blast threw them, #16): put there and limp, once");
+        var h = new StanceTracker();
+        h.Update(PoseFlags.None, false, 0);
+        StanceStep fallFar = StanceStep.None;
+        for (long ms = 100; ms <= 1200; ms += 100) fallFar |= h.Update(PoseFlags.Falling, false, ms);
+        Check(fallFar == StanceStep.None, "a fall out of reach: still skipped");
     }
 
     // ---- protocol v3 + server ----
@@ -3347,7 +3352,7 @@ static class NetTests
         Check(s.Shots == 3 && s.Pose == (PoseFlags.Aiming | PoseFlags.Crouching), "a gun: as it is");
         s = new PlayerState { Shots = 7, Pose = PoseFlags.Aiming | PoseFlags.Crouching };
         rod.Apply(ref s, true);
-        Check(s.Shots == 3 && s.Pose == PoseFlags.Crouching, "the rod: no aim, its casts aren't shots");
+        Check(s.Shots == 3 && s.Pose == (PoseFlags.Crouching | PoseFlags.Casting), "the rod: no aim but a cast (#20), its casts aren't shots");
         s = new PlayerState { Shots = 9 };
         rod.Apply(ref s, false);
         Check(s.Shots == 5 && Shots.NewShots(3, s.Shots) == 2, "a gun again: only its own shots count");

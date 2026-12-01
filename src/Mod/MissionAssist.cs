@@ -99,6 +99,15 @@ namespace RDR2Coop.Mod
             if (!arrived || (h.Flags & (StateFlags.InCutscene | StateFlags.ScreenFaded)) != 0) return;
             if (me.DistanceTo(CoopScript.ToGame(h.Position)) < HostFarAway || now - _lastAskMs < AskEveryMs) return;
             _lastAskMs = now;
+            // Bug #43: the host's game crashed ("Unknown error: FFFFF") a second after a guest playing John's epilogue
+            // save, next to Arthur's story, reached one of its mission markers in Valentine and asked it over. Such a
+            // guest can't take part in the host's story (HostWorld keeps them in their own), so it no longer asks.
+            if (HostWorld.OtherCharacter)
+            {
+                CoopScript.Log($"at {link.NameOf(link.HostId)}'s mission marker, but we play another character: not asking the host over (#43)");
+                Say($"Co-op: you play a different character from {link.NameOf(link.HostId)}, so you can't join their story missions");
+                return;
+            }
             link.SendParty(new PartyMsg { Kind = PartyKind.AtObjective });
             Say($"Co-op: you're at {link.NameOf(link.HostId)}'s mission marker - {link.NameOf(link.HostId)} can press Y to join you");
         }
@@ -128,7 +137,7 @@ namespace RDR2Coop.Mod
             _askedBy = from;
             _offerUntil = now + OfferMs;
             _lastSay = 0;
-            CoopScript.Log($"{link.NameOf(from)} asked us to the mission marker");
+            CoopScript.Log($"{link.NameOf(from)} asked us to the mission marker (our story mission {MissionProbe.StoryMission}, in a scene {MissionProbe.InMissionScene}; #43 crash hunt)");
         }
 
         // True when the key was ours.
