@@ -3,7 +3,10 @@
 Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
-## Unreleased (fork: the open upstream issues) - protocol 14
+## Unreleased (fork) - protocol 14
+Lyriiie fork (Elie-0066/rdr2-coop-Lyriiie) of BigCheeseThe3st/rdr2-coop, not
+made or supported by the original author. Everything below this entry is the
+upstream's history.
 Protocol stays 14: the new pose bits, notice kinds, the Tackle action and the
 Wrecked vehicle flag are ignored by older games, and relay.py passes them on
 unchanged. Nothing here is tried in game yet; each fix logs what it did, with

@@ -1,6 +1,13 @@
 RDR2 Co-op - play Red Dead Redemption 2's story with friends (unofficial mod)
 ==========================================================================
 
+THIS IS AN UNOFFICIAL FORK (Lyriiie fork, by Elie-0066) of RDR2 Co-op by
+BigCheeseThe3st. It isn't made or supported by the original author: report
+this fork's bugs at https://github.com/Elie-0066/rdr2-coop-Lyriiie/issues,
+not on the original mod's Discord. Set UpdateCheck=No in RDR2Coop.ini: the
+in-game update installs the original mod over this one. Everyone you play
+with should run the same build.
+
 You need:
   - RDR2 (Steam, Rockstar Games Launcher or Epic).
   - ScriptHookRDR2 (https://www.dev-c.com/rdr2/scripthookrdr2/). Most

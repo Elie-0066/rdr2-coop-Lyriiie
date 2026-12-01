@@ -1,4 +1,24 @@
-# RDR2 Co-op (story mode)
+# RDR2 Co-op (story mode) — Lyriiie fork
+
+> **This is an unofficial fork** of [BigCheeseThe3st/rdr2-coop](https://github.com/BigCheeseThe3st/rdr2-coop),
+> maintained by [Elie-0066](https://github.com/Elie-0066). It is not made, reviewed or supported by the
+> original author.
+>
+> - **What's different:** fixes for the upstream's open issues (fire bottles, saddles, the F10 menu, carrying,
+>   ragdolls, the FFFFF crash hunt...) and new syncing (aiming on horseback, wrecked wagons, cover, tackles,
+>   loads on a partner's horse, fishing casts). The full list is under "Unreleased (fork)" in
+>   [CHANGELOG.md](CHANGELOG.md). None of it has been tried in game yet.
+> - **Builds:** this fork has no releases of its own yet. Build it yourself (see Build below), or use the
+>   upstream's downloads for the original mod.
+> - **Updates:** the mod's in-game update check looks at the upstream's releases and would replace a fork
+>   build with the original one: set `UpdateCheck=No` in `scripts/RDR2Coop.ini` when you run this fork.
+> - **Bugs in this fork:** report them in [this fork's issues](https://github.com/Elie-0066/rdr2-coop-Lyriiie/issues),
+>   not on the upstream's Discord or tracker.
+> - **Playing together:** everyone in a session should run the same build; the fork's additions are ignored by
+>   players on the original mod.
+>
+> The rest of this readme is the upstream's, as it was.
+
 
 Play Red Dead Redemption 2's story mode with up to 3 friends (unofficial mod,
 early access). The host's world, missions and save are shared: ride together,
