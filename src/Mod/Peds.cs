@@ -167,6 +167,26 @@ namespace RDR2Coop.Mod
             ENTITY.SET_ENTITY_HEALTH(ped, TrapHealth, 0);
         }
 
+        // Friendly fire: damage since the last check, split between ours (`me`'s: our shots, punches, fire) and
+        // other peds' (0 when `ignoreAlso` dealt it). The whole loss goes to one side: whoever the game says hit it.
+        public static unsafe int TakeTrappedSplit(int ped, int me, out int bone, out int ours, ICollection<int> ignoreAlso = null)
+        {
+            bone = 0; ours = 0;
+            int health = ENTITY.GET_ENTITY_HEALTH(ped);
+            if (health >= TrapHealth) return 0;
+            int lost = TrapHealth - health;
+            bool byMe = ENTITY.HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(ped, me, true, true);
+            bool byPed = !byMe && ENTITY.HAS_ENTITY_BEEN_DAMAGED_BY_ANY_PED(ped);
+            if (byPed && ignoreAlso != null) foreach (int h in ignoreAlso) if (ENTITY.HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(ped, h, true, true)) { byPed = false; break; }
+            int b = 0;
+            if (PED.GET_PED_LAST_DAMAGE_BONE(ped, &b)) bone = b;
+            ENTITY.SET_ENTITY_HEALTH(ped, TrapHealth, 0);
+            ENTITY.CLEAR_ENTITY_LAST_DAMAGE_ENTITY(ped);
+            PED.CLEAR_PED_LAST_DAMAGE_BONE(ped);
+            if (byMe) ours = lost;
+            return byPed ? lost : 0;
+        }
+
         // Damage dealt by a ped since the last check (0 if none). `attacker`
         // restricts it to one ped; `ignore` skips one ped (friendly fire).
         public static unsafe int TakeTrapped(int ped, int attacker, int ignore, out int bone, ICollection<int> ignoreAlso = null)

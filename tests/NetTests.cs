@@ -23,6 +23,7 @@ static class NetTests
         Run("stale and duplicate snapshots are dropped", DropsStale);
         Run("a sender counting again from 1 (reload, rejoin) is taken, not dropped as stale", SenderRestarts);
         Run("a player who left: their hit and action numbers are forgotten for whoever gets the id", RosterForgetsRepeats);
+        Run("friendly fire: the host's word is the rule, resent every few seconds", FriendlyFireRules);
         Run("extrapolation is capped", ExtrapolationCapped);
         Run("mounting snaps instead of blending", MountSnaps);
         Run("ride double: passengers are sent on foot, only riders carry", RideDoubleRules);
@@ -2130,6 +2131,34 @@ static class NetTests
         Check(asm.Add(3, new WorldSnapshot { Seq = 2, Part = 0, PartCount = 1, Entities = new System.Collections.Generic.List<EntityState>() }, out _), "parts: restarted sender taken");
     }
 
+    static void FriendlyFireRules()
+    {
+        var host = new FriendlyFireRule();
+        host.HostIs(1);
+        Check(!host.On(true), "off by default");
+        Check(host.Due(0), "a new host says its rule at once");
+        Check(!host.Due(1000), "not again within a second");
+        Check(host.Due(FriendlyFireRule.ResendMs), "again after the resend time");
+        host.SetMine(true);
+        Check(host.On(true) && host.Due(FriendlyFireRule.ResendMs + 10), "a switch goes out at once");
+
+        var guest = new FriendlyFireRule();
+        guest.SetMine(true);
+        guest.HostIs(1);
+        Check(!guest.On(false), "a guest's own setting doesn't count");
+        Check(!guest.OnNotice(2, "on") && !guest.On(false), "only the host's word counts");
+        Check(guest.OnNotice(1, "on") && guest.On(false), "the host switches it on: said on screen");
+        Check(!guest.OnNotice(1, "on"), "the same word every 5 s: nothing to say");
+        Check(guest.OnNotice(1, "off") && !guest.On(false), "switched off: said");
+        Check(!guest.OnNotice(1, "maybe") && !guest.On(false), "a word it doesn't know changes nothing");
+        guest.OnNotice(1, "on");
+        guest.HostIs(3);
+        Check(!guest.On(false), "a new host: off until they say");
+        Check(!guest.OnNotice(3, "off"), "their first word, off: nothing to say");
+        Check(guest.On(true), "hosting ourselves: our own setting");
+        Check(FriendlyFireRule.Parse(FriendlyFireRule.Text(true)) == true && FriendlyFireRule.Parse(FriendlyFireRule.Text(false)) == false, "text round trip");
+    }
+
     static void RosterForgetsRepeats()
     {
         using (var l = Link(1, "me"))
@@ -2916,6 +2945,8 @@ static class NetTests
         Check(!ServerLink.KeepWhileStalled(Protocol.World(new WorldSnapshot { Seq = 1, Entities = new System.Collections.Generic.List<EntityState> { Ent(1, 1) } })[0]), "snapshots dropped");
         Check(!ServerLink.KeepWhileStalled(Protocol.HitPacket(new Hit { Seq = 1, Damage = 5 }, 2)), "hits on us dropped (the game was frozen: it took none)");
         Check(ServerLink.KeepWhileStalled(Protocol.HitPacket(new Hit { Seq = 1, EntityId = 7, Damage = 5 }, 2)), "hits on our NPCs kept (applied on the first tick back)");
+        Check(!ServerLink.KeepWhileStalled(Protocol.HitPacket(new Hit { Seq = 1, EntityId = FriendlyFireRule.Target, Damage = 5 }, 2)), "a partner's hits on us dropped too (friendly fire)");
+        Check(ServerLink.KeepWhileStalled(Protocol.HitPacket(new Hit { Seq = 1, EntityId = 0x01FF, Damage = 5 }, 2)), "NPC 511 is still an NPC");
         Check(ServerLink.KeepWhileStalled(Protocol.ActionPacket(new GuestAction { Seq = 1, Kind = ActionKind.Hogtie }, 2)), "actions kept (a hogtie is never resent)");
         Check(!ServerLink.KeepWhileStalled(Header(PacketType.Challenge)), "challenges dropped (answered later, they'd be stale)");
         Check(ServerLink.KeepWhileStalled(Protocol.NoticePacket(new NoticeMsg { Kind = NoticeKind.Text, Text = "hi" }, Protocol.Broadcast)), "notices kept");

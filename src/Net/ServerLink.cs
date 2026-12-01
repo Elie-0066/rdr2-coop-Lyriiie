@@ -122,7 +122,7 @@ namespace RDR2Coop.Net
             switch ((PacketType)d[4])
             {
                 case PacketType.State: case PacketType.World: case PacketType.Challenge: return false;
-                case PacketType.Hit: return d.Length >= 13 && (d[11] | d[12]) != 0;   // EntityId after magic, type, from, to, seq: 0 = us
+                case PacketType.Hit: return d.Length >= 13 && (d[11] | d[12]) != 0 && (d[11] & d[12]) != 0xFF;   // EntityId after magic, type, from, to, seq: 0 (an NPC's) and FriendlyFireRule.Target (a player's) = us
                 default: return true;
             }
         }

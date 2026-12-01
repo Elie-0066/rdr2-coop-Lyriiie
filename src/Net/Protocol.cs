@@ -137,7 +137,9 @@ namespace RDR2Coop.Net
         // A carcass, body or pelt put on a partner's stand-in horse: theirs, for their real horse (#15, src/Mod/HorseLoads.cs).
         HorseLoad = 27,
         // A player ran into a partner's stand-in and knocked it over: that partner goes down in their own game (#21, src/Mod/Tackles.cs).
-        Tackle = 28 }
+        Tackle = 28,
+        // The host's friendly-fire rule, "on" or "off", every few seconds (fork, src/Net/FriendlyFire.cs).
+        FriendlyFire = 29 }
 
     public struct NoticeMsg
     {

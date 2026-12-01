@@ -11,6 +11,17 @@ Protocol stays 14: the new pose bits, notice kinds, the Tackle action and the
 Wrecked vehicle flag are ignored by older games, and relay.py passes them on
 unchanged. Nothing here is tried in game yet; each fix logs what it did, with
 its issue number, in scripts\RDR2Coop.log.
+New features:
+- Friendly fire ([Gameplay] FriendlyFire=, off by default; co-op menu >
+  Friendly fire). The host decides for the whole session and says so every 5 s
+  in a new FriendlyFire notice. With it on, our shots, punches and fire on a
+  partner's stand-in go to their game as a hit (EntityId 0xFFFF, which older
+  games drop), and they take it as from an NPC: a stagger for a heavy one, and
+  down instead of dead. Stand-ins can be locked on to meanwhile. Never on a down,
+  dead or cutscene partner, nor at a table, in a cutscene or a mission scene. A
+  stand-in killed here after all (a headshot through the hit trap) is spawned
+  again.
+Fixes:
 - Mission party members are told once, when the host's mission starts, that its
   objective markers and GPS show only in the host's game (#24).
 - AppearAs=: partners see that model in its first outfit in every game, not a

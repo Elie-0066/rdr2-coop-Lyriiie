@@ -35,6 +35,8 @@ namespace RDR2Coop.Mod
         public readonly Carrying Carried = new Carrying();   // what they carry (Carrying.cs)
 
         public bool Exists => Peds.Exists(_ped);
+        /// <summary>Killed here after all (a headshot can go through the hit trap's health): to be spawned again.</summary>
+        public bool Dead => Exists && ENTITY.IS_ENTITY_DEAD(_ped);
         public Vector3 Position => Peds.Position(_ped);
 
         public static Puppet Spawn(uint model, uint fallbackModel, Vector3 at, float heading, string name)
@@ -96,7 +98,39 @@ namespace RDR2Coop.Mod
         {
             if (on == _catchHits || !Exists) return;
             _catchHits = on;
-            if (on) Peds.ArmTrap(_ped);
+            Trap();
+        }
+
+        // Friendly fire on for this player: our own hits on the stand-in are caught too (TakeOurHits), and it can be
+        // locked on to. The PLAYER group's damage is let in again (a partner's fire bottle replayed here shuts it out,
+        // Explosions.cs), every 2 s: we are in that group.
+        bool _ff;
+        long _ffCheckMs;
+        static readonly uint PlayerGroup = MISC.GET_HASH_KEY("PLAYER");
+        public void SetFriendlyFire(bool on, long now)
+        {
+            if (!Exists) return;
+            if (on != _ff)
+            {
+                _ff = on;
+                _ours = 0;
+                Trap();
+                PED.SET_PED_CAN_BE_TARGETTED(_ped, on);   // off: as Spawn leaves it (a duel turns it on for itself)
+                _ffCheckMs = -10000;
+            }
+            if (!on || now - _ffCheckMs < 2000) return;
+            _ffCheckMs = now;
+            ENTITY.SET_ENTITY_CAN_BE_DAMAGED_BY_RELATIONSHIP_GROUP(_ped, true, PlayerGroup);
+            PED.SET_PED_CAN_BE_TARGETTED(_ped, true);
+        }
+
+        bool _trapped;
+        void Trap()
+        {
+            bool want = _catchHits || _ff;
+            if (want == _trapped) return;
+            _trapped = want;
+            if (want) Peds.ArmTrap(_ped);
             else
             {
                 ENTITY.SET_ENTITY_INVINCIBLE(_ped, true);
@@ -166,11 +200,31 @@ namespace RDR2Coop.Mod
         }
 
         // Damage our NPCs did to the puppet since the last call (our own shots
-        // don't count), for that player to take.
+        // don't count), for that player to take. Our own, with friendly fire on, waits for TakeOurHits.
+        // Other stand-ins' damage never counts: in our game they only replay their players' shots and fire.
+        int _ours, _oursBone;
+        public static readonly HashSet<int> StandIns = new HashSet<int>();
         public int TakeHits(int myPed, out int bone, ICollection<int> ignoreAlso = null)
         {
             bone = 0;
-            return _catchHits && Exists ? Peds.TakeTrapped(_ped, 0, myPed, out bone, ignoreAlso) : 0;
+            if (!_trapped || !Exists) return 0;
+            if (!_ff) return _catchHits ? Peds.TakeTrapped(_ped, 0, myPed, out bone, ignoreAlso) : 0;
+            var ignore = new List<int>(StandIns);
+            if (ignoreAlso != null) ignore.AddRange(ignoreAlso);
+            int npcs = Peds.TakeTrappedSplit(_ped, myPed, out bone, out int ours, ignore);
+            if (ours > 0) { _ours += ours; _oursBone = bone; }
+            return _catchHits ? npcs : 0;
+        }
+
+        // Friendly fire: what we did to the stand-in since the last call, for its player to take. Read after TakeHits
+        // in the tick (or alone, when our game doesn't catch NPCs' hits for them: theirs are then dropped).
+        public int TakeOurHits(int myPed, out int bone)
+        {
+            TakeHits(myPed, out _);
+            int d = _ours;
+            bone = _oursBone;
+            _ours = 0;
+            return _ff ? d : 0;
         }
 
         void FollowMounted(PlayerState s, long now)
