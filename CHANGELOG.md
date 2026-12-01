@@ -6,7 +6,7 @@ the server's relay.py together with the mod.
 ## 0.9.0-lyriiie.1 (fork pre-release) - protocol 14
 Lyriiie fork (Elie-0066/rdr2-coop-Lyriiie) of BigCheeseThe3st/rdr2-coop, not
 made or supported by the original author. Everything below this entry is the
-upstream's history.
+upstream's history; it includes the upstream's 0.9.0-beta.8.8.
 Protocol stays 14: the new pose bits, notice kinds, the Tackle action and the
 Wrecked vehicle flag are ignored by older games, and relay.py passes them on
 unchanged. Nothing here is tried in game yet; each fix logs what it did, with
@@ -87,6 +87,13 @@ Sync fixes found reading the code (no upstream issue):
 - A partner's dive out of a wagon's or horse's way now plays on their stand-in.
 - A stand-in or a copied NPC sitting, leaning or working whose scenario gets
   broken off (bumped into) plays it again instead of standing idle.
+## 0.9.0-beta.8.8 (beta, 1 Dec 2026) - protocol 14
+- Story missions sync better: Companion play (a guest playing one of the mission's
+  companions on the host's screen, new in beta.8.6) is now OFF unless you switch it
+  on ([Gameplay] CompanionPlay=Yes). If your RDR2Coop.ini already says
+  CompanionPlay=Yes from an earlier beta, set it to No.
+- Fixed an error in the host's cutscene read ("IndexOutOfRange" in the log) that
+  skipped the rest of that tick during some story cutscenes.
 
 ## 0.9.0-beta.8.7 (beta, 29 Nov 2026) - protocol 14
 - Real bullets for the people you share: a partner's stand-in and a copied NPC
