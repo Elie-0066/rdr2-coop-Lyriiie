@@ -6,7 +6,7 @@
 >
 > - **What's different:** fixes for the upstream's open issues (fire bottles, saddles, the F10 menu, carrying,
 >   ragdolls, the FFFFF crash hunt...) and new syncing (aiming on horseback, wrecked wagons, cover, tackles,
->   loads on a partner's horse, fishing casts). The full list is under "0.9.0-lyriiie.1" in
+>   loads on a partner's horse, fishing casts). The full list is under "0.9.0-lyriiie.2" in
 >   [CHANGELOG.md](CHANGELOG.md). None of it has been tried in game yet.
 > - **Downloads:** [this fork's Releases page](https://github.com/Elie-0066/rdr2-coop-Lyriiie/releases), laid
 >   out like the original's: `RDR2-Coop-Windows-<version>.zip` has the installer (it also sets up ScriptHookRDR2).

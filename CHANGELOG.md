@@ -3,7 +3,7 @@
 Servers and players must run the same protocol version; when it changes, update
 the server's relay.py together with the mod.
 
-## 0.9.0-lyriiie.1 (fork pre-release) - protocol 14
+## 0.9.0-lyriiie.2 (fork pre-release) - protocol 14
 Lyriiie fork (Elie-0066/rdr2-coop-Lyriiie) of BigCheeseThe3st/rdr2-coop, not
 made or supported by the original author. Everything below this entry is the
 upstream's history; it includes the upstream's 0.9.0-beta.8.8.
@@ -20,7 +20,7 @@ Release:
 - The release is standalone, like the original's: the loader with its own
   .NET, the Windows installer (which sets up ScriptHookRDR2), the
   ScriptHookRDR2DotNet build, the server, the Linux installer and the enRage
-  co-op patch. Only the mod, its settings and readmes differ from 0.9.0-beta.8.7.
+  co-op patch. Only the mod, its settings and readmes differ from 0.9.0-beta.8.8.
 New features:
 - Friendly fire ([Gameplay] FriendlyFire=, off by default; co-op menu >
   Friendly fire). The host decides for the whole session and says so every 5 s
